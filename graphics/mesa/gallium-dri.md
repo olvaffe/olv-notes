@@ -1,12 +1,25 @@
 # Mesa and DRI
 
-## DRI interface
+## DRI Legacy
 
-- `dri_interface.h` defines the DRI interface
-  - it should be considered internal to mesa nowadays
-  - the only external users are xserver and minigbm
-    - the plan is to make the legacy extensions that xserver relies stable
-      ABI, and the rest is fully internal
+- `dri_interface.h` defines the legacy DRI interface
+  - the only external user is legacy xserver
+  - most interfaces are not implemented
+  - only enough is implemented to enumerate `GLXFBConfig`
+- `__driDriverExtensions` is the implmemented interfaces
+  - `drilCoreExtension` for `__DRI_CORE`
+    - `drilDestroyScreen` destroys a dummy screen
+    - `drilGetExtensions` returns `dril_extensions`
+      - `dri2FlushControlExtension` for `__DRI2_FLUSH_CONTROL`
+      - `driTexBufferExtension` for `__DRI_TEX_BUFFER`
+      - `dri2Robustness` for `__DRI2_ROBUSTNESS`
+    - `drilIndexConfigAttrib` queries a config attr
+  - `drilSWRastExtension` for `__DRI_SWRAST`
+    - `drilSWCreateNewScreen2` creates a dummy screen with valid configs
+  - `drilDRI2Extension` for `__DRI_DRI2`
+    - `dril2CreateNewScreen` creates a dummy screen with valid configs
+- IOW, it only implements config query (no screen, context, drawable, etc.)
+  - `init_dri2_configs` uses EGL-over-GBM to enumerate configs
 
 ## DRI Loaders
 
