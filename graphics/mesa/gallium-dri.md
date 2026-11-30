@@ -1,6 +1,6 @@
 # Mesa and DRI
 
-## DRI Legacy
+## Legacy DRI
 
 - `dri_interface.h` defines the legacy DRI interface
   - the only external user is legacy xserver
@@ -20,6 +20,16 @@
     - `dril2CreateNewScreen` creates a dummy screen with valid configs
 - IOW, it only implements config query (no screen, context, drawable, etc.)
   - `init_dri2_configs` uses EGL-over-GBM to enumerate configs
+
+## Gallium DRI
+
+- nowadays, loaders (egl, gbm, glx) link to `libgallium-<version>.so` directly
+  - there is no stable api/abi
+- `src/gallium/targets/dri/dri.sym.in` is the definitive list of entrypoints
+  - `src/gallium/frontends/dri/dri_util.h` declares most entrypoints
+  - `src/mesa/glapi/glapi/glapi.h` declares `_mesa_glapi_*`
+  - `src/gallium/frontends/dri/loader_dri3_helper.h` declares `loader_dri3_*`
+    for egl/x11 and glx
 
 ## DRI Loaders
 
