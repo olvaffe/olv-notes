@@ -144,8 +144,8 @@
 
 ## Scoring
 
-- Score 1/2: unable to finish
-- Score 3/4: can finish but a waste of time
-- Score 5/6: was ok
+- Score 1/2: garbage
+- Score 3/4: unable to finish
+- Score 5/6: can finish but may choose not
 - Score 7/8: enjoyable
 - Score 9/10: masterpiece
