@@ -12,20 +12,39 @@
     either the old pointer or the new pointer
   - the key is to keep the old object alive until all readers getting the
     older pointer are done with it
-- reader
-  - use `rcu_read_lock` / `rcu_read_unlock` to mark read-side critical section
-    - on a classic implementation, they disable preemption
-  - use `rcu_dereference` to access the RCU-protected pointer
-    - this simply returns the pointer (with barrier)
-- writer
-  - `rcu_assign_pointer` to update the RCU-protected pointer
-    - this simply updates the pointer (with barrier)
-  - `synchronize_rcu` to wait for all readers accessing the old version.  This
-    should be called before the writer can free the old version.
-    - on a classic implementation, this schedules a dummy task on each CPU.
-      Because preemption is disabled in read-side critical section, when the
-      dummy task runs, it means the CPU has left the read-side critical
-      section.
+- basic example
+  - reader
+    - `rcu_read_lock` enters read-side critical section
+      - in simplest form, it calls `preempt_disable` to disable preemption
+      - with preemption disabled, sleeping is disallowed from this point on
+    - `rcu_dereference` retrieves the RCU-protected pointer
+      - it calls `READ_ONCE` to return the pointer
+    - `rcu_read_unlock` leaves read-side critical section
+      - in simplest form, it calls `preempt_enable` to enable preemption
+  - writer
+    - `rcu_assign_pointer` updates the RCU-protected pointer
+      - it calls `smp_store_release` to update the pointer
+        - the release semantic ensures updates to object fields happens-before
+          the pointer update
+    - `synchronize_rcu` waits until all readers leaves critical sections
+      - `start_poll_synchronize_rcu` wakes `rcu_gp_kthread`
+      - `wait_for_completion` waits for completion
+      - `rcu_gp_kthread` high-level overview
+        - `rcu_gp_init` inits `rnp->qsmask`, which is bitmask of online cpus
+        - `rcu_gp_fqs_loop` waits until `rnp->qsmask` is 0
+          - because preemption is disabled in critical section, the
+            implication is that all online cpus have left critical sections
+            and gone through context switches to clear their bits
+          - `__schedule -> rcu_note_context_switch`
+            - `rcu_qs` merely clears `rcu_data.cpu_no_qs.b.norm`
+          - `tick_nohz_handler -> tick_sched_handle -> update_process_times -> rcu_sched_clock_irq`
+            - `rcu_pending` returns 1 because `rcu_data.cpu_no_qs.b.norm` is cleared
+            - `invoke_rcu_core -> raise_softirq` raises softirq
+          - `rcu_core_si -> rcu_core -> rcu_check_quiescent_state -> rcu_report_qs_rdp -> rcu_report_qs_rnp`
+            - it clears the bit in `rnp->qsmask`
+    - the old object can be safely freed
+      - because all readers potentially accessing the old object have left
+        critical sections
 
 ## SRCU
 
