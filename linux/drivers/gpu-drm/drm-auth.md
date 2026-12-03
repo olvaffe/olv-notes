@@ -3,38 +3,30 @@ DRM Auth
 
 ## Userspace Evolution
 
-- modern stack
-  - each compositor receives a primary fd from logind
-    - logind sets/drops master on vt switch
-  - each client opens a render fd directly
-- legacy DRI3 xorg
-  - compositor is no different than the modern stack
-  - each client receives a unique fd from compositor
+- compositor
+  - after logind, each compositor receives a primary fd from logind
+    - logind notifies compositor and sets/drops master on vt switch
+  - before logind, each compositor opens the primary node directly
+    - compositor sets/drops master on vt switch
+- client
+  - modern: each client opens a render fd directly
+  - dri3: each client receives a unique fd from compositor
     - it may be primary or render fd
     - if primary, it is pre-authenticated
-      - client may still choose to open render fd itself
-- legacy DRI2 xorg
-  - compositor is no different than the modern stack
-  - each client receives the primary path from compositor
+    - client may still choose to open render fd itself
+  - legacy dri2: each client receives the primary path from compositor
     - client must open and auth the primary fd
     - client must use flinks instead of dma-bufs
-- legacy pre-logind compositor
-  - compositor opens the primary node directly
-    - compositor sets/drops master on vt switch
 - kernel view
-  - modern stack
+  - compositor
     - one `drm_file` and one `drm_master` per-compositor
+  - modern client
     - one `drm_file` and no `drm_master` per-client
-  - legacy DRI3 xorg
-    - one `drm_file` and one `drm_master` per-compositor
-    - as for clients,
-      - if primary, one `drm_file` and shared `drm_master` per-client
-      - if render, one `drm_file` and no `drm_master` per-client
-  - legacy DRI2 xorg
-    - one `drm_file` and one `drm_master` per-compositor
+  - dri3 client
+    - if primary, one `drm_file` and shared `drm_master` per-client
+    - if render, one `drm_file` and no `drm_master` per-client
+  - dri2 client
     - one `drm_file` and shared `drm_master` per-client
-  - legacy pre-logind compositor
-    - one `drm_file` and one `drm_master` per-compositor
 
 ## Master
 
