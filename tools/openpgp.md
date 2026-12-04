@@ -177,13 +177,20 @@
       `sshcontrol`
 - `gpg-connect-agent UPDATESTARTUPTTY /bye` updates startup env of `gpg-agent`
   - when `gpg-agent` starts, it inits `opt.startup_env` from its env
+    - the env and thus `opt.startup_env` may lack tty/display when started by
+      systemd
   - most tools connect to `gpg-agent` using assuan protocol
-    - each connection has `ctrl->session_env` from the tool's env
-    - `UPDATESTARTUPTTY` copies `ctrl->session_env` to `opt.startup_env`
+    - each connection has `ctrl->session_env` derived from the tool's env
+      - it typically has tty/display, but may miss tty if stdin is redirected
+        - `GPG_TTY` env can override tty
+      - it does not use `opt.startup_env`
+    - when `gpg-agent` needs pin, it invokes `pinentry` using
+      `ctrl->session_env`
   - `ssh` however connects to `gpg-agent` using `ssh-agent` protocol
-    - the connection has `ctrl->session_env` copied from `opt.startup_env`
-  - when any tool requests a pin, `gpg-agent` invokes `pinentry` using
-    `ctrl->session_env`
+    - the connection has `ctrl->session_env` derived from `opt.startup_env`,
+      which may lack tty/display
+  - `gpg-connect-agent UPDATESTARTUPTTY` copies `ctrl->session_env`, which has
+    tty/display, to `opt.startup_env` for `ssh`
 
 ## Tools
 
