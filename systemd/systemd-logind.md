@@ -192,3 +192,57 @@
     - `async_polkit_query_check_action` returns 1 because the action is on
       `q->authorized_actions`
   - `bus_session_method_kill` continues to call `session_kill` to kill
+
+## Compositor
+
+- startup is driven by compositor/libseat
+  - libseat opens the seat
+    - `manager_get_session_path` sends `GetSession` for `XDG_SESSION_ID`
+    - `manager_get_seat_path` sends `GetSeat` for seat0
+    - `add_signal_matches` listens to `PauseDevice` and `PropertiesChanged`
+    - `session_take_control` sends `TakeControl`
+      - logind `K_OFF`, `KD_GRAPHICS`, and `VT_PROCESS` on the associated vt
+  - compositor enumerates drm and input devs using udev
+    - it sends `TakeDevice` to open drm dev
+    - `libinput_udev_assign_seat` calls comopsitor `open_restricted` cb, which
+      also `TakeDevice` input devs
+- vt switch is driven by logind
+  - logind receives `SIGRTMIN`
+    - `manager_vt_switch -> session_leave_vt` leaves vt
+      - `session_device_pause_all` pauses all devices
+        - `session_device_stop` drops access first
+          - for drm, `DRM_IOCTL_DROP_MASTER`
+          - for input, `EVIOCREVOKE`
+          - for hidraw, `HIDIOCREVOKE`
+        - `session_device_notify` sends `PauseDevice` to compositor
+      - `vt_release` calls `VT_RELDISP`
+        - kernel updates `/sys/class/tty/tty0/active` after switch completion
+  - logind receives `/sys/class/tty/tty0/active` update
+    - `manager_dispatch_console -> seat_read_active_vt -> seat_active_vt_changed`
+      - `seat_set_active` switches seat0 session
+        - for the old session,
+          - `session_device_pause_all` pauses devices again
+          - `session_send_changed` sets `Active` to false
+        - for the new session,
+          - `seat_trigger_devices`
+          - `seat_triggered_uevents_done`
+            - `session_send_changed` sets `Active` to true
+            - `session_device_resume_all` resumes devices
+              - `session_device_start` gains access first
+                - for drm, `DRM_IOCTL_SET_MASTER`
+                - for input/hidraw, reopen
+              - `session_device_notify` sends `ResumeDevice` to compositor
+      - `manager_spawn_autovt` starts `autovt@tty%u.service` on new vt
+  - compositor receives `PauseDevice`
+    - libseat consumes the event silently
+  - compositor receives `PropertiesChanged` for `Active`
+    - libseat `set_active(false)` calls compositor `disable_seat` cb
+      - remove drm connectors
+      - `libinput_suspend -> udev_input_disable` remove all evdevs
+        - it calls comopsitor `close_restricted` cb, which `ReleaseDevice`
+    - libseat `set_active(true) -> enable_seat`
+      - rescan drm connectors
+      - `libinput_resume -> udev_input_enable` enumerates all evdevs
+        - it calls comopsitor `open_restricted` cb, which `TakeDevice`
+  - compositor receives `ResumeDevice`
+    - libseat ignores the event
