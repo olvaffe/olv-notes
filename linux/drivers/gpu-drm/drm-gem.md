@@ -159,6 +159,77 @@
       the tail
   - it returns the number of pages that are reclaimed
 
+## Hugepage
+
+- hugepage support consists of 3 parts
+  - allocation of physically contiguous pages
+    - mm provides direct high-order alloc, shmem huge mount, etc.
+  - cpu mapping of hugepages
+    - explicit `file_operations::get_unmapped_area` for hugepage vma align
+    - explicit `vm_operations_struct::huge_fault` for hugepage injection
+  - external iommu mapping of hugepages
+  - gpu mapping of hugepages
+- `drm_gem_huge_mnt_create` enables hugepage allocation transparently
+  - it creates private `dev->huge_mnt`
+  - `drm_gem_object_init` will transparently use `dev->huge_mnt`
+  - `drm_gem_get_pages` will transparently alloc hugepages
+    - the mount option allows `shmem_allowable_huge_orders` to use hugepages
+- `drm_gem_get_unmapped_area` provides a generic `get_unmapped_area` cb
+  - `drm_gem_object_lookup_at_offset` looks up gemobj at fake mmap offset
+  - it forwards the call to `shmem_get_unmapped_area`
+    - `mm_get_unmapped_area` merely returns a page-aligned va
+    - the trick is to inflate the vma size by `HPAGE_PMD_SIZE` and picks a
+      `HPAGE_PMD_SIZE`-aligned offset
+- driver-specific `huge_fault` cb
+  - on cpu fault, mm calls `__handle_mm_fault`
+    - `create_huge_pmd` tries `huge_fault` cb first
+    - `handle_pte_fault` falls back to `fault` cb
+      - `do_set_pmd` supports hugepage, but is never called because drm
+        drivers use `VM_PFNMAP` and `VM_FAULT_NOPAGE`
+  - overview of `huge_fault` cb
+    - if gem bo pages are allocated, update pgtable or fall back to `fault`
+      - `vmf_insert_pfn_pmd`, `vmf_insert_pfn`, or `VM_FAULT_FALLBACK`
+    - if gem bo pages are not allocated,
+      - if retry allowed and first try (`fault_flag_allow_retry_first`),
+        - if `FAULT_FLAG_RETRY_NOWAIT`, return `VM_FAULT_RETRY` immediately to
+          fall back to second try
+        - else, `release_fault_lock` to drop mmap lock, do the slow gem bo
+          lock and page alloc, and return `VM_FAULT_RETRY`
+          - it cannot update pgtable directly with mmap lock dropped
+      - if retry disallowed or second try,
+        - lock gem bo
+        - alloc pages
+        - update pgtable or `VM_FAULT_FALLBACK`
+        - unlock gem bo
+- generic helpers for external iommu mapping
+  - `drm_prime_pages_to_sg -> sg_alloc_table_from_pages_segment`
+    - `pages_are_mergeable` merges contiguous pages into the same sg
+  - `dma_map_sgtable -> iommu_dma_map_sg -> iommu_map_sg`
+    - `iommu_pgsize` picks high-order sizes automatically
+- driver-specific gpu mapping
+  - driver (or userspace if `VM_BIND`) is responsible to align iovas to
+    high-order sizes
+  - with external iommu, each sgtable has a contigious dma addr range
+    - driver can always use high-order mappings for high-order ranges
+  - gpuvm 101
+    - when all maps/unmaps are 1:1 and disjoint,
+      - `drm_gpuvm_sm_map` performs 1 step map
+      - `drm_gpuvm_sm_unmap` performs 1 step unmap
+    - otherwise,
+      - `drm_gpuvm_sm_map` step-unmaps fully-overlapping maps, step-remaps
+        partially-overlapping maps, and finally step-maps the new mapping
+      - `drm_gpuvm_sm_unmap` step-unmaps fully-overlapping maps and
+        step-remaps partially-overlapping maps
+  - how hugepage complicates step map/unmap/remap
+    - minor impact to step map and step unmap
+      - pick order-0 or high-order pgtable depending on iova alignment and
+        range
+    - huge impact to step remap
+      - without hugepage, step remap simply unmaps the hole
+      - with hugepage, when the hole is not aligned to hugepage, step remap
+        needs to enlarge the hole to be hugepage-aligned, unmaps it, and maps
+        in small pages
+
 ## `drm_gem_shmem`
 
 - public interface
