@@ -135,6 +135,23 @@
     - input: `float32[1,288,512,3]`
     - output: `float32[1,288,512,3]`
 
+## Google AI Edge
+
+- <https://github.com/google-ai-edge/LiteRT>
+  - it is an execution engine of a `.tflite` model, superceding tflite
+  - cpu backend: <https://github.com/google/XNNPACK>
+  - gpu backend: <https://github.com/google-ai-edge/ml-drift>
+  - npu backend
+- <https://github.com/google-ai-edge/litert-torch>
+  - it converts a pytorch `.pt` model to a litert `.tflite` model
+  - there are other tools to convert `.gguf` model to `.pt`
+- <https://github.com/google-ai-edge/LiteRT-LM>
+  - it uses litert to execute llm models
+  - it supports `.litertlm` which packages multiple `.tflite` models
+- <https://github.com/google-ai-edge/mediapipe>
+  - it uses litert to execute real-time audio/video streaming pipelines
+  - it supports `.task` which packages multiple `.tflite` models
+
 ## TensorFlow Lite
 
 - build with cmake
