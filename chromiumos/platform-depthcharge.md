@@ -247,6 +247,13 @@
 - `hwid` is the hwid string
 - `rootkey` is the root of trust
 - gbb flags
+  - prefer `0x80002039`
+    - al has a hack to check bit 31 to enable `ro.vendor.adbd.unsafe`
+      - it starts `sshforwarder` to listen on `*:22`
+        - it is minimal sshd that requires no auth
+        - client can only `ssh -NTL <port>:localhost:5555 <al-dut>`
+      - it restarts `adbd` to listen on `*:5555`
+      - it optionally starts `apgetty` on serial console
   - `VB2_GBB_FLAG_DEV_SCREEN_SHORT_DELAY` (bit 0): reduce dev mode screen from 30s to 2s
   - `VB2_GBB_FLAG_FORCE_DEV_SWITCH_ON` (bit 3): force devmode
     - ignoring the bit in ti50 tpm nvram
