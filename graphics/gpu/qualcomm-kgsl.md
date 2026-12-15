@@ -321,3 +321,24 @@
 - `a3xx_snapshot`
 - `a5xx_snapshot`
 - `a6xx_snapshot`
+
+## devfreq
+
+- kgsl registers devfreq
+  - `kgsl_devfreq_target` sets the next freq
+    - `kgsl_pwrctrl_pwrlevel_change -> adreno_gpu_clock_set` sets the pwrlevel
+      - `gen7_gmu_clock_set` sends `H2F_MSG_GX_BW_PERF_VOTE`
+      - `gen8_hwsched_clock_set` also sends `H2F_MSG_GX_BW_PERF_VOTE`
+      - `trace_kgsl_pwrlevel` emits `kgsl/kgsl_pwrlevel`
+      - `KGSL_TRACE_GPU_FREQ` emits `power/gpu_frequency`
+- kgsl does not register devfreq cooling, but its own
+  `kgsl_thermal_of_cooling_device_register`
+  - `kgsl_cooling_set_cur_state` sets the power state
+    - `trace_kgsl_thermal_constraint` emits `kgsl/kgsl_thermal_constraint`
+- kgsl registers `DEV_PM_QOS_MAX_FREQUENCY`
+  - `pmqos_max_notifier_call`
+    - `trace_kgsl_thermal_constraint` emits `kgsl/kgsl_thermal_constraint`
+  - voters
+    - devfreq `devfreq->user_max_freq_req`
+    - kgsl's own `pwr->sysfs_thermal_req`
+- `_adjust_pwrlevel` applies all the internal/external pwrlevel constraints
