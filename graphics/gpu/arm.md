@@ -28,54 +28,56 @@
   - Mali-{T720,T760}
 - 2014: Midgard 4nd gen
   - Mali-{T820,T830,T860,T880}
-- 2016: Bifrost
+- 2016: Bifrost, v6
   - Unified shaders with quad vectorization
   - Scalar ISA
   - Clauses execution
   - 1 to 32 cores
   - Full cache coherency
   - Mali-{G31,G51,G71}
-- 2017: Bifrost 2nd gen
+- 2017: Bifrost 2nd gen, v6
   - Mali-{G52,G72}
   - e.g., corsola
-- 2018: Bifrost 3nd gen
+- 2018: Bifrost 3nd gen, v7
   - 8 execution lanes per engine (up from 4). Doubled pixel and texel
     throughput.
   - Mali-G76
-- 2019: Valhall
+- 2019: Valhall, v9
   - New superscalar engine
   - Simplified scalar ISA
   - New dynamic scheduling
   - Mali-{G57,G77}
   - e.g., cherry
-- 2020: Valhall 2nd gen
+- 2020: Valhall 2nd gen, v9
   - Asynchronous clock domains
   - New FMA units and increase Tiler throughput
   - Arm Frame Buffer Compression (AFBC) 1.3
   - Mali-{G68,G78}
   - e.g., pixel 6
-- 2021: Valhall 3rd gen
+- 2021: Valhall 3rd gen, v10/odin
   - Larger shader cores (2x compared to Valhall 2nd Gen)
   - New GPU frontend, Command Stream Frontend (CSF) replaces the Job Manager (JM)
   - Mali-{G310,G510,G610,G710}
   - e.g., pixel 7, dimensity 9000
-- 2022: Valhall 4th gen
+- 2022: Valhall 4th gen, v11/turse
   - Ray Tracing support (hardware-based)
   - Variable Rate Shading
   - New Execution Engine, with doubled the FMA block, Matrix Multiply instruction support, and PPA improvements
   - Arm Fixed Rate Compression (AFRC)
   - Mali-{G615,G715}, Immortalis-G715
   - e.g., pixel 8, pixel 9, dimensity 9200
-- 2023: 5th gen
+- 2023: 5th gen, v12/titan
   - Deferred vertex shading (DVS) pipeline
   - Mali-{G620,G720}, Immortalis-G720
   - e.g., dimensity 9300
-- 2024: 5th gen
+- 2024: 5th gen, v13/krake
   - Mali-{G625,G725}, Immortalis-G925
   - e.g., dimensity 9400
-- 2025: G1
+- 2025: G1, v14/drage
   - Mali G1-{Pro,Premium,Ultra} (was G6xx/G7xx/G9xx)
   - e.g., dimensity 9500
+- 2026: G2, v15/magni
+  - Mali G2-{Pro,Premium,Ultra}
 
 ## Resources
 
