@@ -74,7 +74,7 @@
   - pavnk-only build
     - `meson setup out-host -Dprefix=$PWD/out-host/install -Dbuildtype=release -Dgallium-drivers= -Dvulkan-drivers= -Dplatforms= -Dmesa-clc=enabled -Dtools=panfrost -Dinstall-mesa-clc=true -Dinstall-precomp-compiler=true`
     - `PATH=$PWD/out-host/install/bin:$PATH meson setup --cross-file lin-arm-64.ini out-panvk -Dprefix=$PWD/out-panvk/install -Dbuildtype=debug -Dgallium-drivers= -Dvulkan-drivers=panfrost -Dplatforms= -Dmesa-clc=system -Dprecomp-compiler=system -Dallow-fallback-for=libdrm`
-    - `PATH=$PWD/out-host/install/bin:$PATH meson setup --cross-file ndk-arm-64.ini out-ndk -Dprefix=$PWD/out-ndk/install -Dbuildtype=debug -Dgallium-drivers= -Dvulkan-drivers=panfrost -Dplatforms=android -Dmesa-clc=system -Dprecomp-compiler=system -Dallow-fallback-for=libdrm -Dandroid-stub=true -Degl=disabled`
+    - `PATH=$PWD/out-host/install/bin:$PATH meson setup --cross-file ndk-arm-64.ini out-ndk -Dprefix=$PWD/out-ndk/install -Dbuildtype=debug -Dgallium-drivers= -Dvulkan-drivers=panfrost -Dplatforms=android -Dmesa-clc=system -Dprecomp-compiler=system -Dallow-fallback-for=libdrm -Dandroid-stub=true -Dandroid-libbacktrace=disabled -Degl=disabled`
 
 ## Options
 
@@ -311,7 +311,7 @@
   - `ninja -C out-host llvm-config`
   - `cp out-host/bin/llvm-config /tmp/mesa/bin`
 - common mesa options
-  - `-Dplatforms=android -Dandroid-stub=true -Degl-lib-suffix=_mesa -Dgles-lib-suffix=_mesa -Dglx=disabled -Dgbm=disabled`
+  - `-Dplatforms=android -Dandroid-stub=true -Dandroid-libbacktrace=disabled -Degl-lib-suffix=_mesa -Dgles-lib-suffix=_mesa -Dglx=disabled -Dgbm=disabled`
 - cross-compile panvk
   - `meson setup --cross-file ndk.ini out-ndk -Dprefix=/tmp/mesa -Dbuildtype=debug -Dgallium-drivers=panfrost -Dvulkan-drivers=panfrost -Dmesa-clc=system -Dprecomp-compiler=system`
   - plus common mesa options
