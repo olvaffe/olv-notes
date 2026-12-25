@@ -1,5 +1,20 @@
 # Web Scraping
 
+## Scraping Methods
+
+- direct http request to api endpoint
+  - rust `reqwest` and `serde_json`
+  - python `httpx` or older `requests`
+- static html parsing
+  - rust `scraper` (which uses `html5ever` from servo)
+  - python `beautifulsoup4`
+- javascript evaluation
+  - rust `boa_engine`
+  - python `quickjs-ng` or invoke `deno`
+- headless browser
+  - rust `chromiumoxide` (which uses CDP to control chrome)
+  - python `nodriver`
+
 ## URL
 
 - <https://datatracker.ietf.org/doc/html/rfc3986>
