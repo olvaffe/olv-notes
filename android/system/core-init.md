@@ -199,4 +199,61 @@
   - `umount tmp`
   - `mkdir chroot/usr`
     - this makes systemd-nspawn happy
--
+
+## Properties
+
+- `init` is the only writer
+  - `PropertyInit` inits properties
+    - it creates `/dev/__properties__` dir
+    - `CreateSerializedPropertyInfo` creates `/dev/__properties__/property_info` file
+      - it is from `/system/etc/selinux/**_property_contexts`
+      - the file maps each prop to selinux `(ctx, type)`
+      - each ctx is named similar to `u:object_r:*_prop:s0`
+    - `__system_property_area_init` calls `ContextsSerialized::Initialize` to
+      init storage
+      - `InitializeProperties`
+        - `PropertyInfoAreaFile::LoadPath` parses
+          `/dev/__properties__/property_info`
+        - `InitializeContextNodes` allocs an `ContextNode` array, one for each
+          selinux context
+      - it calls `ContextNode::Open` on each `ContextNode`
+        - filename is `/dev/__properties__/u:object_r:*_prop:s0`
+        - `prop_area::map_prop_area_rw` creates and maps the file
+          - size is `PA_SIZE` (128KB)
+          - `prop_area` uses the mmapped file
+    - `ProcessKernelDt` populates `ro.boot.*` from dt
+    - `ProcessBootconfig` populates `ro.boot.*` from `/proc/bootconfig`
+    - `ProcessKernelCmdline` populates `ro.boot.*` from `/proc/cmdline`
+    - `ProcessKernelConfigs` populates selected `ro.kernel.*` from `/proc/config.gz`
+    - `ExportKernelBootProps` populates selected `ro.*` from `ro.boot.*`
+    - `PropertyLoadBootDefaults` populates from
+      - `/prop.default` if resovery
+      - `/second_stage_resources/system/etc/ramdisk/build.prop` from first-stage
+      - `/system/build.prop`
+      - `/system_ext/etc/build.prop`
+      - `/system_dlkm/etc/build.prop`
+      - `/vendor/default.prop`
+      - `/vendor/build.prop`
+      - `/vendor_dlkm/etc/build.prop`
+      - `/odm_dlkm/etc/build.prop`
+      - `/odm/etc/build.prop`
+      - `/product/etc/build.prop`
+      - `/debug_ramdisk/adb_debug.prop`
+      - the files are parsed in order, with latter values overriding former ones
+      - it also populates derived props
+    - `PropertyLoadDerivedDefaults` populates `ro.boot.hardware.cpu.pagesize`
+  - `StartPropertyService` starts the service
+    - one thread listens on `property_service_for_system`
+    - one thread listens on `property_service`
+    - `HandleInitSocket` handles persistent props from `/data/property`
+    - `handle_property_set_fd` handles update
+      - `__system_property_update` or `__system_property_add`
+      - if `persist.*`, `WritePersistentProperty`
+      - `NotifyPropertyChange`
+- all other processes are readers
+  - `__libc_init_common -> __system_properties_init -> SystemProperties::Init`
+    - it mmaps `/dev/__properties__/u:object_r:*_prop:s0` for reading
+  - `property_get -> __system_property_get -> SystemProperties::Get`
+    - it reads from mmap directly
+  - `property_set -> __system_property_set`
+    - it connects to `init` for writing
