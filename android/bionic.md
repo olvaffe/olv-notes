@@ -1,5 +1,25 @@
 # Android Bionic
 
+## Bionic Initialization
+
+- the dynamic linker, `/system/bin/linker64`, is statically linked
+  - after it is loaded by the kernel, the kernel jumps to `_start` which calls
+    `__libc_init` in `libc_init_static.cpp`
+  - `__libc_init_AT_SECURE` opens `/dev/null` and aborts on failure
+  - `__libc_init_common`'s `__system_properties_init` attemps to open
+    `/dev/__properties__` which is missing in chroot because we don't run
+    `init`
+- the linker calls `init_default_namespaces`
+  - it attempts to open `/system/etc/ld.config.arm64.txt` and
+    `/linkerconfig/ld.config.txt` which are both missing in chroot
+- the linker logs with `async_safe_format_log_va_list`
+  - it attempts connect to `/dev/socket/logdw` which is missing in chroot
+- the linker starts loading each executable/library
+  - it calls functions marked as `__attribute__((constructor))`
+  - `__libc_preinit` is one of them
+- after the linker loads the executable and all libraries, it jumps to
+  `_start` of the executable.  `_start` calls `__libc_init` in bionic
+
 ## process lifetime
 
 - All executables/libraries are linked with
